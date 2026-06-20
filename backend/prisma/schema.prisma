@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model User {
+  id String @id @default(uuid())
+  name String
+  username String @unique
+  email String  @unique
+  password String
+  avatar String?
+  bio String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  posts Post[]
+  threads Thread[]
+  comments Comment[]
+  likes Like[]
+  followers Follow[] @relation("followers")
+  following Follow[] @relation("following")
+  bookmarks Bookmark[]
+}
+
+model Post {
+  id String @id @default(uuid())
+  title String
+  slug String @unique
+  content String
+  excerpt String?
+  coverImage String?
+  published Boolean @default(false)
+  readTime Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id])
+  authorId String
+
+  tags PostTag[]
+  comments Comment[]
+  likes Like[]
+  bookmarks Bookmark[]
+}
+
+model Thread {
+  id String  @id @default(uuid())
+  title String
+  slug String @unique
+  content String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id])
+  authorId String
+
+  tags ThreadTag[]
+  comments Comment[]
+  likes Like[]
+}
+
+model Tag {
+  id String @id @default(uuid())
+  name String @unique
+  slug String @unique
+
+  posts PostTag[]
+  threads ThreadTag[]
+}
+
+model PostTag {
+  post Post  @relation(fields: [postId], references: [id])
+  postId String
+  tag Tag @relation(fields: [tagId], references: [id])
+  tagId String
+
+  @@id([postId, tagId])
+}
+
+model ThreadTag {
+  thread Thread @relation(fields: [threadId], references: [id])
+  threadId String
+  tag Tag @relation(fields: [tagId], references: [id])
+  tagId String
+
+  @@id([threadId, tagId])
+}
+
+model Comment {
+  id String @id @default(uuid())
+  content String
+  createdAt DateTime @default(now())
+
+  post Post? @relation(fields: [postId], references: [id])
+  postId String?
+  thread Thread?   @relation(fields: [threadId], references: [id])
+  threadId String?
+
+  author User      @relation(fields: [authorId], references: [id])
+  authorId  String
+
+  parent Comment?  @relation("Replies", fields: [parentId], references: [id])
+  parentId String?
+  replies Comment[] @relation("Replies")
+}
+
+model Like {
+  id String  @id @default(uuid())
+  post Post? @relation(fields: [postId], references: [id])
+  postId String?
+  thread Thread? @relation(fields: [threadId], references: [id])
+  threadId String?
+  user User @relation(fields: [userId], references: [id])
+  userId String
+
+  @@unique([postId, userId])
+  @@unique([threadId, userId])
+}
+
+model Follow {
+  id String @id @default(uuid())
+  follower User @relation("followers", fields: [followerId], references: [id])
+  followerId String
+  following User @relation("following", fields: [followingId], references: [id])
+  followingId String
+
+  @@unique([followerId, followingId])
+}
+
+model Bookmark {
+  id String @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  userId String
+  post Post @relation(fields: [postId], references: [id])
+  postId String
+
+  @@unique([userId, postId])
+}
